@@ -19,6 +19,7 @@ class PaymentAtomicityC035Test extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->createTestTenant(1);
         Mail::fake(); // Ningun correo real durante estas pruebas.
     }
 

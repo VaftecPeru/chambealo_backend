@@ -13,8 +13,21 @@ class OrderFlowTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->createTestTenant(1);
+    }
+
     private function asJwt(User $user): static
     {
+        // Authenticated order routes require a resolved tenant. Keep the test
+        // focused on order and stock behavior rather than failing at middleware.
+        if ($user->tenant_id === null) {
+            $user->forceFill(['tenant_id' => 1])->save();
+        }
+
         $token = auth('api')->login($user);
 
         return $this->withHeader('Authorization', 'Bearer ' . $token);
