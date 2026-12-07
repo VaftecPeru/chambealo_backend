@@ -20,6 +20,10 @@ class AuditC039Test extends TestCase
 
     private function acting(User $user): static
     {
+        if ($user->tenant_id !== null) {
+            $this->createTestTenant((int) $user->tenant_id);
+        }
+
         return $this->withHeader('Authorization', 'Bearer ' . auth('api')->login($user));
     }
 

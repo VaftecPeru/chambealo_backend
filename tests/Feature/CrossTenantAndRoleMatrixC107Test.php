@@ -23,7 +23,7 @@ use Tests\TestCase;
  * - Vendedor de tienda A bloqueado frente a recursos de tienda B.
  * - Admin legítimo conserva CRUD completo dentro de su tenant.
  * - Cambio secuencial de tenant entre requests sin fuga de contexto.
- * - Gate explícito de usuario sin tenant (403) pendiente de C-106 (PR #12).
+ * - Gate fail-closed de usuario autenticado sin tenant (403) activo tras integrar C-106.
  */
 class CrossTenantAndRoleMatrixC107Test extends TestCase
 {
@@ -109,6 +109,8 @@ class CrossTenantAndRoleMatrixC107Test extends TestCase
 
     public function test_role_matrix_enforces_403_for_customer_and_vendor_on_restricted_routes(): void
     {
+        $this->createTestTenant(1);
+
         $customer = User::factory()->create(['tenant_id' => 1]);
         $vendor = User::factory()->vendor()->create(['tenant_id' => 1]);
         $admin = User::factory()->admin()->create(['tenant_id' => 1]);
@@ -139,6 +141,9 @@ class CrossTenantAndRoleMatrixC107Test extends TestCase
 
     public function test_spoofed_tenant_headers_query_and_body_are_ignored_and_cross_tenant_access_is_denied(): void
     {
+        $this->createTestTenant(1);
+        $this->createTestTenant(2);
+
         $adminT1 = User::factory()->admin()->create(['tenant_id' => 1]);
         $customerT1 = User::factory()->create(['tenant_id' => 1]);
         $adminT2 = User::factory()->admin()->create(['tenant_id' => 2]);
@@ -207,6 +212,9 @@ class CrossTenantAndRoleMatrixC107Test extends TestCase
 
     public function test_vendor_from_tenant_a_cannot_access_or_mutate_store_b_resources(): void
     {
+        $this->createTestTenant(10);
+        $this->createTestTenant(20);
+
         $vendorA = User::factory()->vendor()->create(['tenant_id' => 10]);
         $vendorB = User::factory()->vendor()->create(['tenant_id' => 20]);
 
@@ -257,6 +265,8 @@ class CrossTenantAndRoleMatrixC107Test extends TestCase
 
     public function test_legitimate_admin_preserves_full_crud_on_categories_products_inventory_and_audits(): void
     {
+        $this->createTestTenant(30);
+
         $admin = User::factory()->admin()->create(['tenant_id' => 30]);
         $store = $this->createStoreFixture($admin, 30, 'admin-crud');
 
@@ -308,6 +318,9 @@ class CrossTenantAndRoleMatrixC107Test extends TestCase
 
     public function test_sequential_requests_across_tenants_do_not_leak_tenant_context(): void
     {
+        $this->createTestTenant(101);
+        $this->createTestTenant(202);
+
         $adminT1 = User::factory()->admin()->create(['tenant_id' => 101]);
         $adminT2 = User::factory()->admin()->create(['tenant_id' => 202]);
 
@@ -331,16 +344,6 @@ class CrossTenantAndRoleMatrixC107Test extends TestCase
     {
         $userWithoutTenant = User::factory()->create(['tenant_id' => null]);
 
-        $response = $this->asUser($userWithoutTenant)->getJson('/api/orders');
-
-        if ($response->getStatusCode() !== 403) {
-            $this->markTestIncomplete(
-                'Gate pendiente de C-106 (PR #12): usuario autenticado con tenant_id=null recibió HTTP '
-                . $response->getStatusCode()
-                . ' en GET /api/orders; debe retornar 403 fail-closed tras integrar C-106.'
-            );
-        }
-
-        $response->assertForbidden();
+        $this->asUser($userWithoutTenant)->getJson('/api/orders')->assertForbidden();
     }
 }

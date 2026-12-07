@@ -2,11 +2,11 @@
 
 - **Proyecto:** CHAMBEALO Backend (`VaftecPeru/chambealo_backend`)
 - **Responsable QA / Seguridad:** Julio
-- **Fecha de ejecución:** 2026-11-27
-- **Rama evaluada:** `feat/backend-julio` (SHA base `803fedc`, incluye `origin/develop` `471e65c`)
+- **Fecha de ejecución:** 2026-12-07
+- **Rama evaluada:** `integracion/julio-rodolfo-c106` (merge local de `feat/backend-julio` `bda75d4` + `origin/feature/rodolfo-C-106` `46bf713`, SHA base `6914c7a`)
 - **Suite automatizada:** `tests/Feature/CrossTenantAndRoleMatrixC107Test.php`
 - **Comando de verificación:** `php artisan test --filter=CrossTenantAndRoleMatrixC107Test`
-- **Resultado de ejecución:** **6 escenarios aprobados (59 assertions)** + **1 gate `INCOMPLETE` dependiente de C-106 (PR #12)** (`exit code 0`).
+- **Resultado de ejecución:** **7/7 escenarios aprobados (60 assertions, `exit code 0`; 2 avisos de deprecación PHP 8.5 por `PDO::MYSQL_ATTR_SSL_CA`)**.
 
 ---
 
@@ -77,10 +77,10 @@ Verificado con `Admin` de `tenant_id = 30`:
 
 ---
 
-## 5. Gate Pendiente de C-106 (PR #12 — Rodolfo)
+## 5. Gate de C-106 (PR #12 — Rodolfo)
 
-| Escenario | Esperado tras C-106 | Resultado actual en `803fedc` | Estado |
+| Escenario | Esperado tras C-106 | Resultado real tras integrar C-106 | Estado |
 |---|---|---|---|
-| Usuario autenticado con `tenant_id = null` en `GET /api/orders` | `403 Forbidden` (fail-closed) | `200 OK` (middleware actual permite `tenant_id = null`) | **INCOMPLETE (Pendiente C-106)** |
+| Usuario autenticado con `tenant_id = null` en `GET /api/orders` | `403 Forbidden` (fail-closed) | `403 Forbidden` (`Tenant access not configured.`) | **APROBADO** |
 
-> **Criterio de cierre final de C-107:** cuando Rodolfo integre **C-106 (PR #12)** en `develop`, re-ejecutar `php artisan test --filter=CrossTenantAndRoleMatrixC107Test`. El test `test_authenticated_user_without_tenant_must_return_403_once_c106_is_merged` pasará automáticamente de `INCOMPLETE` a `PASS` confirmando `403 Forbidden` fail-closed.
+> **Criterio de cierre final de C-107:** verificado en `integracion/julio-rodolfo-c106` tras integrar **C-106 (`origin/feature/rodolfo-C-106` `46bf713`)**. El test `test_authenticated_user_without_tenant_must_return_403_once_c106_is_merged` pasó de `INCOMPLETE` a `PASS` confirmando `403 Forbidden` fail-closed. Adicionalmente, `AuditC039Test` fue actualizado con `$this->createTestTenant(...)` y aprobó **6/6 escenarios (73 assertions, `exit code 0`)**.
