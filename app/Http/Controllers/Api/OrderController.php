@@ -166,6 +166,7 @@ class OrderController extends Controller
                 'billing_address' => $validated['billing_address'],
                 'coupon_code' => $validated['coupon_code'] ?? null,
                 'discount' => $discount,
+                'reservation_expires_at' => now()->addMinutes((int) config('inventory.reservation_ttl_minutes', 30)),
             ]);
 
             foreach ($reservedMovements as $movement) {
@@ -216,7 +217,7 @@ class OrderController extends Controller
                 ], 404);
             }
 
-            if (!$order->canTransitionTo(Order::STATUS_CANCELLED)) {
+            if ($order->stock_released_at !== null || !$order->canTransitionTo(Order::STATUS_CANCELLED)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Este pedido ya no puede ser cancelado.',
@@ -234,13 +235,32 @@ class OrderController extends Controller
                 ], 409);
             }
 
-            foreach (($order->items ?? []) as $item) {
-                $quantity = (int) ($item['quantity'] ?? 0);
-                $productId = $item['product_id'] ?? null;
+            // Consolidar y ordenar por product_id para evitar bloqueos cruzados.
+            $itemsToRelease = collect($order->items ?? [])
+                ->map(function ($item) {
+                    $quantity = (int) ($item['quantity'] ?? 0);
+                    $productId = $item['product_id'] ?? null;
 
-                if ($quantity < 1 || !$productId) {
-                    throw new \RuntimeException('Detalle de inventario del pedido inválido.');
-                }
+                    if ($quantity < 1 || !$productId) {
+                        throw new \RuntimeException('Detalle de inventario del pedido inválido.');
+                    }
+
+                    return [
+                        'product_id' => (int) $productId,
+                        'quantity' => $quantity,
+                    ];
+                })
+                ->groupBy('product_id')
+                ->map(fn ($group, $productId) => [
+                    'product_id' => (int) $productId,
+                    'quantity' => (int) $group->sum('quantity'),
+                ])
+                ->sortKeys()
+                ->values();
+
+            foreach ($itemsToRelease as $item) {
+                $quantity = $item['quantity'];
+                $productId = $item['product_id'];
 
                 $product = Product::where('product_id', $productId)
                     ->when($tenantId, function ($query) use ($tenantId) {
@@ -277,7 +297,10 @@ class OrderController extends Controller
             }
 
             $oldValues = $order->toArray();
-            $order->markAsCancelled();
+            $order->update([
+                'status' => Order::STATUS_CANCELLED,
+                'stock_released_at' => now(),
+            ]);
             $fresh = $order->fresh();
 
             $this->auditService->recordModel(

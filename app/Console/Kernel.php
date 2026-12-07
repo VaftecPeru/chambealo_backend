@@ -14,6 +14,7 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('tokens:cleanup')->daily();
         $schedule->command('auth:clear-resets')->daily();
+        $schedule->command('orders:expire-reservations')->everyFiveMinutes()->withoutOverlapping();
     }
 
     /**

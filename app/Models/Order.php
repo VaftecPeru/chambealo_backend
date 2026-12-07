@@ -56,6 +56,8 @@ class Order extends Model
         'billing_address',
         'coupon_code',
         'discount',
+        'reservation_expires_at',
+        'stock_released_at',
     ];
 
     protected $casts = [
@@ -66,6 +68,8 @@ class Order extends Model
         'taxes' => 'float',
         'shipping_cost' => 'float',
         'discount' => 'float',
+        'reservation_expires_at' => 'datetime',
+        'stock_released_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
