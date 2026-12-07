@@ -143,12 +143,16 @@ class PayPalCheckoutSessionTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.amount', '28.57')
             ->assertJsonPath('data.currency', 'USD')
-            ->assertJsonPath('data.original_amount', '100')
             ->assertJsonPath('data.original_currency', 'PEN')
             ->assertJsonPath(
                 'data.gateway_id',
                 'PAYPAL-CHECKOUT-TEST'
             );
+
+        $this->assertSame(
+            '100.00',
+            number_format((float) $response->json('data.original_amount'), 2, '.', '')
+        );
 
         $this->assertDatabaseHas('payments', [
             'order_id' => $order->order_id,
