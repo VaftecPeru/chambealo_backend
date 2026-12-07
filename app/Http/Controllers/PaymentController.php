@@ -81,7 +81,7 @@ class PaymentController extends Controller
 
         $tenantId = app('tenant_id');
 
-        $orderQuery = Order::whereKey($payment->order_id)
+        $orderQuery = Order::where('order_id', $payment->order_id)
             ->when(
                 $tenantId,
                 fn ($query) => $query->where('tenant_id', $tenantId)
