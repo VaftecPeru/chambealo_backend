@@ -21,8 +21,17 @@ class E2EStorefrontJourneyC112Test extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->createTestTenant(1);
+    }
+
     private function seedCatalog(int $tenantId = 1): array
     {
+        $this->createTestTenant($tenantId);
+
         $vendor = User::factory()->vendor()->create(['tenant_id' => $tenantId]);
         $brand = Brand::create([
             'user_id' => $vendor->user_id,

@@ -2,8 +2,8 @@
 
 - **Proyecto:** CHAMBEALO (`VaftecPeru/chambealo_backend`)
 - **Responsable QA / CI:** Julio
-- **Fecha de ejecución:** 2026-11-27
-- **Rama / SHA evaluado:** `feat/backend-julio` (`952fdc7`, basado en `origin/develop` `471e65c`)
+- **Fecha de ejecución:** 2026-12-07
+- **Rama / SHA evaluado:** `integracion/julio-rodolfo-c106` (merge local de `feat/backend-julio` + C-106 + C-108 + C-109)
 
 ---
 
@@ -11,8 +11,8 @@
 
 1. **Suite E2E PHPUnit (CI automático de Laravel):**
    `tests/Feature/E2EStorefrontJourneyC112Test.php`
-   - Ejecución: `php artisan test --filter=E2EStorefrontJourneyC112Test`
-   - Resultado verificado: **4/4 flujos completos aprobados (51 assertions, `exit code 0`)**.
+   - Ejecución: `php artisan test --filter="E2EStorefrontJourneyC112Test|AuthValidationTest|AuthSecurityTest|CrossTenantAndRoleMatrixC107Test|TenantMiddlewareFailClosedTest"`
+   - Resultado verificado: **4/4 flujos E2E aprobados** y **27/27 escenarios totales ejecutados sin fallos** (`exit code 0`, `170 assertions`, `2.61s`; 2 avisos de deprecación PHP 8.5 por `PDO::MYSQL_ATTR_SSL_CA` en `config/database.php`).
 
 2. **Runner E2E reproducible para local o staging (cero dependencias externas):**
    `scripts/e2e/run_c112_e2e.mjs`
@@ -68,6 +68,10 @@
 
 ---
 
-## 3. Matriz de errores observados
+## 3. Compatibilidad de registro público con C-106 y errores observados
+- **Hallazgo detectado al integrar C-106:** `POST /api/register` creaba usuarios con `tenant_id = null`, y `TenantMiddleware` fail-closed bloqueaba luego `GET /api/profile` y `POST /api/logout` con `403`.
+- **Solución implementada:**
+  - Se creó `database/seeders/TenantSeeder.php` (registrado al inicio de `DatabaseSeeder.php`) para asegurar el tenant principal activo (`tenant_id = 1`).
+  - En `AuthController::register()`, el servidor asigna `DEFAULT_TENANT_ID` (default `1`) únicamente si existe activo en `tenants` (sin aceptar `tenant_id` del request y manteniendo fail-closed `null` si no existe tenant activo).
 - **Errores en esta ejecución:** `0` (`0` P0, `0` P1).
 - **Pendiente de entorno externo:** repetir el workflow `.github/workflows/e2e-c112.yml` apuntando a la URL real de **staging** cuando esté provisionado (`C-114`).

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +25,14 @@ class AuthController extends Controller
                 'password' => 'required|string|min:8|confirmed',
             ]);
 
+            $defaultTenantId = max(1, (int) config('app.default_tenant_id', env('DEFAULT_TENANT_ID', 1)));
+            $hasActiveDefaultTenant = DB::table('tenants')
+                ->where('tenant_id', $defaultTenantId)
+                ->where('is_active', true)
+                ->exists();
+
             $user = User::create([
+                'tenant_id' => $hasActiveDefaultTenant ? $defaultTenantId : null,
                 'full_name' => $request->name,
                 'email' => $request->email,
                 'password_hash' => Hash::make($request->password),
@@ -37,6 +45,7 @@ class AuthController extends Controller
                 'message' => 'Usuario registrado exitosamente',
                 'user' => [
                     'user_id' => $user->user_id,
+                    'tenant_id' => $user->tenant_id,
                     'name' => $user->full_name,
                     'email' => $user->email,
                     'role' => $user->role,
